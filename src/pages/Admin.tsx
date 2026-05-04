@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { LogOut, Trash2, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
@@ -14,11 +13,12 @@ interface Pack {
   image_url: string | null;
 }
 
+const PWD_KEY = "draeyex_admin_pwd";
+
 const Admin = () => {
-  const navigate = useNavigate();
-  const [checking, setChecking] = useState(true);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [userId, setUserId] = useState<string | null>(null);
+  const [password, setPassword] = useState("");
+  const [authed, setAuthed] = useState(false);
+  const [verifying, setVerifying] = useState(false);
   const [packs, setPacks] = useState<Pack[]>([]);
 
   const [title, setTitle] = useState("");
@@ -31,30 +31,30 @@ const Admin = () => {
 
   useEffect(() => {
     document.title = "Admin Panel // DRAEYEX";
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
-      if (!session) navigate("/auth");
-    });
-    init();
-    return () => sub.subscription.unsubscribe();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const stored = sessionStorage.getItem(PWD_KEY);
+    if (stored) verify(stored);
   }, []);
 
-  const init = async () => {
-    const { data: sess } = await supabase.auth.getSession();
-    if (!sess.session) {
-      navigate("/auth");
-      return;
+  const verify = async (pwd: string) => {
+    setVerifying(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("admin-api?action=verify", {
+        method: "POST",
+        headers: { "x-admin-password": pwd },
+      });
+      if (error || !data?.ok) {
+        sessionStorage.removeItem(PWD_KEY);
+        toast({ title: "Invalid password", variant: "destructive" });
+        setAuthed(false);
+      } else {
+        sessionStorage.setItem(PWD_KEY, pwd);
+        setPassword(pwd);
+        setAuthed(true);
+        loadPacks();
+      }
+    } finally {
+      setVerifying(false);
     }
-    setUserId(sess.session.user.id);
-    const { data: roleData } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", sess.session.user.id)
-      .eq("role", "admin")
-      .maybeSingle();
-    setIsAdmin(!!roleData);
-    setChecking(false);
-    if (roleData) loadPacks();
   };
 
   const loadPacks = async () => {
@@ -73,34 +73,20 @@ const Admin = () => {
     }
     setUploading(true);
     try {
-      const ts = Date.now();
-      const zipPath = `${ts}-${zipFile.name}`;
-      const { error: zipErr } = await supabase.storage
-        .from("texturepack-files")
-        .upload(zipPath, zipFile);
-      if (zipErr) throw zipErr;
-      const { data: zipUrl } = supabase.storage.from("texturepack-files").getPublicUrl(zipPath);
+      const form = new FormData();
+      form.append("password", password);
+      form.append("title", title);
+      form.append("description", description);
+      form.append("mc_version", mcVersion);
+      form.append("resolution", resolution);
+      form.append("zipFile", zipFile);
+      if (imageFile) form.append("imageFile", imageFile);
 
-      let imageUrl: string | null = null;
-      if (imageFile) {
-        const imgPath = `${ts}-${imageFile.name}`;
-        const { error: imgErr } = await supabase.storage
-          .from("texturepack-images")
-          .upload(imgPath, imageFile);
-        if (imgErr) throw imgErr;
-        imageUrl = supabase.storage.from("texturepack-images").getPublicUrl(imgPath).data.publicUrl;
-      }
-
-      const { error: insErr } = await supabase.from("texture_packs").insert({
-        title,
-        description: description || null,
-        mc_version: mcVersion || null,
-        resolution: resolution || null,
-        file_url: zipUrl.publicUrl,
-        image_url: imageUrl,
-        created_by: userId,
+      const { data, error } = await supabase.functions.invoke("admin-api?action=upload", {
+        method: "POST",
+        body: form,
       });
-      if (insErr) throw insErr;
+      if (error || data?.error) throw new Error(data?.error || error?.message);
 
       toast({ title: "Pack uploaded", description: title });
       setTitle(""); setDescription(""); setMcVersion(""); setResolution("");
@@ -118,39 +104,59 @@ const Admin = () => {
 
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this pack?")) return;
-    const { error } = await supabase.from("texture_packs").delete().eq("id", id);
-    if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
-    else loadPacks();
+    const { data, error } = await supabase.functions.invoke("admin-api?action=delete", {
+      method: "POST",
+      headers: { "x-admin-password": password },
+      body: { id },
+    });
+    if (error || data?.error) {
+      toast({ title: "Error", description: data?.error || error?.message, variant: "destructive" });
+    } else loadPacks();
   };
 
-  const signOut = async () => {
-    await supabase.auth.signOut();
-    navigate("/auth");
+  const signOut = () => {
+    sessionStorage.removeItem(PWD_KEY);
+    setPassword("");
+    setAuthed(false);
   };
 
-  if (checking) {
+  if (!authed) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <p className="font-mono text-muted-foreground">// AUTHENTICATING...</p>
-      </div>
-    );
-  }
-
-  if (!isAdmin) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4 text-center">
-        <h1 className="font-display text-4xl skew-text italic text-primary mb-4">ACCESS DENIED</h1>
-        <p className="text-muted-foreground mb-2">Your account does not have admin privileges.</p>
-        <p className="font-mono text-xs text-muted-foreground mb-6 break-all">User ID: {userId}</p>
-        <p className="text-sm text-muted-foreground max-w-md">
-          To grant admin access, run this in the backend SQL editor:
-        </p>
-        <code className="mt-3 block bg-card border border-border rounded-sm px-4 py-3 font-mono text-xs text-left max-w-xl overflow-x-auto">
-          INSERT INTO user_roles (user_id, role) VALUES ('{userId}', 'admin');
-        </code>
-        <button onClick={signOut} className="mt-6 font-mono text-xs tracking-widest text-muted-foreground hover:text-primary">
-          // SIGN OUT
-        </button>
+      <div className="min-h-screen bg-background grid-pattern flex items-center justify-center px-4">
+        <div className="w-full max-w-md bg-card border border-border rounded-sm p-8">
+          <h1 className="font-display text-3xl tracking-wider text-center mb-1">
+            DRAE<span className="text-primary">YEX</span>
+          </h1>
+          <p className="font-mono text-[11px] tracking-[0.25em] text-muted-foreground text-center mb-8">
+            // ADMIN ACCESS
+          </p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              verify(password);
+            }}
+            className="space-y-4"
+          >
+            <div>
+              <label className="font-mono text-[11px] tracking-widest text-muted-foreground">PASSWORD</label>
+              <input
+                type="password"
+                required
+                autoFocus
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="mt-1 w-full bg-background border border-border rounded-sm px-3 py-2.5 focus:border-primary outline-none"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={verifying}
+              className="w-full bg-primary text-primary-foreground font-display tracking-widest py-3 rounded-sm hover:shadow-red transition-all disabled:opacity-50"
+            >
+              {verifying ? "..." : "ENTER"}
+            </button>
+          </form>
+        </div>
       </div>
     );
   }
