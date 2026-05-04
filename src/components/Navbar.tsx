@@ -9,9 +9,10 @@ const Navbar = () => {
           DRAE<span className="text-primary">YEX</span>
         </a>
         <div className="hidden md:flex items-center gap-8 font-display text-sm tracking-widest">
-          <a href="#channel" className="hover:text-primary transition-colors">CHANNEL</a>
-          <a href="#legends" className="hover:text-primary transition-colors">LEGENDS</a>
-          <a href="#servers" className="hover:text-primary transition-colors">SERVERS</a>
+          <a href="/#channel" className="hover:text-primary transition-colors">CHANNEL</a>
+          <a href="/#legends" className="hover:text-primary transition-colors">LEGENDS</a>
+          <a href="/#servers" className="hover:text-primary transition-colors">SERVERS</a>
+          <a href="/texturepack" className="hover:text-primary transition-colors">PACKS</a>
           <a href={SOCIALS.discord} target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">DISCORD</a>
         </div>
         <a
