@@ -7,6 +7,7 @@ import Index from "./pages/Index.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import TexturePack from "./pages/TexturePack.tsx";
 import Admin from "./pages/Admin.tsx";
+import Modpack from "./pages/Modpack.tsx";
 
 const queryClient = new QueryClient();
 
