@@ -26,15 +26,16 @@ Deno.serve(async (req) => {
   try {
     const url = new URL(req.url);
     const action = url.searchParams.get("action");
-
-    // Verify password (header or form field)
     const headerPwd = req.headers.get("x-admin-password");
 
+    const requirePwd = () => headerPwd === ADMIN_PASSWORD;
+
     if (action === "verify") {
-      if (headerPwd !== ADMIN_PASSWORD) return json({ ok: false }, 401);
+      if (!requirePwd()) return json({ ok: false }, 401);
       return json({ ok: true });
     }
 
+    // ===== TEXTURE PACK UPLOAD (multipart) =====
     if (action === "upload") {
       const form = await req.formData();
       const pwd = form.get("password")?.toString();
@@ -72,15 +73,61 @@ Deno.serve(async (req) => {
         title, description, mc_version, resolution, file_url, image_url,
       });
       if (dbErr) return json({ error: dbErr.message }, 500);
-
       return json({ ok: true });
     }
 
     if (action === "delete") {
-      if (headerPwd !== ADMIN_PASSWORD) return json({ error: "Unauthorized" }, 401);
+      if (!requirePwd()) return json({ error: "Unauthorized" }, 401);
       const { id } = await req.json();
       if (!id) return json({ error: "Missing id" }, 400);
       const { error } = await supabase.from("texture_packs").delete().eq("id", id);
+      if (error) return json({ error: error.message }, 500);
+      return json({ ok: true });
+    }
+
+    // ===== MODS =====
+    if (action === "mod-add") {
+      if (!requirePwd()) return json({ error: "Unauthorized" }, 401);
+      const body = await req.json();
+      const { name, modrinth_url, mc_version, category, sort_order } = body;
+      if (!name) return json({ error: "Name required" }, 400);
+      const { error } = await supabase.from("mods").insert({
+        name, modrinth_url: modrinth_url || null, mc_version: mc_version || null,
+        category: category || null, sort_order: sort_order ?? 0,
+      });
+      if (error) return json({ error: error.message }, 500);
+      return json({ ok: true });
+    }
+
+    if (action === "mod-update") {
+      if (!requirePwd()) return json({ error: "Unauthorized" }, 401);
+      const { id, ...fields } = await req.json();
+      if (!id) return json({ error: "Missing id" }, 400);
+      const { error } = await supabase.from("mods").update(fields).eq("id", id);
+      if (error) return json({ error: error.message }, 500);
+      return json({ ok: true });
+    }
+
+    if (action === "mod-delete") {
+      if (!requirePwd()) return json({ error: "Unauthorized" }, 401);
+      const { id } = await req.json();
+      if (!id) return json({ error: "Missing id" }, 400);
+      const { error } = await supabase.from("mods").delete().eq("id", id);
+      if (error) return json({ error: error.message }, 500);
+      return json({ ok: true });
+    }
+
+    // ===== MODPACK SETTINGS =====
+    if (action === "settings-update") {
+      if (!requirePwd()) return json({ error: "Unauthorized" }, 401);
+      const { download_url, mc_version, description } = await req.json();
+      const { error } = await supabase.from("modpack_settings").upsert({
+        id: 1,
+        download_url: download_url || null,
+        mc_version: mc_version || null,
+        description: description || null,
+        updated_at: new Date().toISOString(),
+      });
       if (error) return json({ error: error.message }, 500);
       return json({ ok: true });
     }
