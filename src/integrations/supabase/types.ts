@@ -14,6 +14,60 @@ export type Database = {
   }
   public: {
     Tables: {
+      modpack_settings: {
+        Row: {
+          description: string | null
+          download_url: string | null
+          id: number
+          mc_version: string | null
+          updated_at: string
+        }
+        Insert: {
+          description?: string | null
+          download_url?: string | null
+          id?: number
+          mc_version?: string | null
+          updated_at?: string
+        }
+        Update: {
+          description?: string | null
+          download_url?: string | null
+          id?: number
+          mc_version?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      mods: {
+        Row: {
+          category: string | null
+          created_at: string
+          id: string
+          mc_version: string | null
+          modrinth_url: string | null
+          name: string
+          sort_order: number
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          id?: string
+          mc_version?: string | null
+          modrinth_url?: string | null
+          name: string
+          sort_order?: number
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          id?: string
+          mc_version?: string | null
+          modrinth_url?: string | null
+          name?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
       texture_packs: {
         Row: {
           created_at: string
