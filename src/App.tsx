@@ -7,6 +7,7 @@ import Index from "./pages/Index.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import TexturePack from "./pages/TexturePack.tsx";
 import Admin from "./pages/Admin.tsx";
+import Modpack from "./pages/Modpack.tsx";
 
 const queryClient = new QueryClient();
 
@@ -19,6 +20,7 @@ const App = () => (
         <Routes>
           <Route path="/" element={<Index />} />
           <Route path="/texturepack" element={<TexturePack />} />
+          <Route path="/draeyexpvp+" element={<Modpack />} />
           <Route path="/admin" element={<Admin />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
