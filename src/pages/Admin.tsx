@@ -460,6 +460,79 @@ const PacksTab = ({ password }: { password: string }) => {
   );
 };
 
+/* ---------------- GAME TAB (pause menu settings) ---------------- */
+const GameTab = ({ password }: { password: string }) => {
+  const [text, setText] = useState<string>(JSON.stringify(defaultGameSettings, null, 2));
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    supabase
+      .from("game_settings")
+      .select("data")
+      .eq("id", 1)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data?.data && Object.keys(data.data as object).length > 0) {
+          const merged = { ...defaultGameSettings, ...(data.data as Partial<GameSettings>) };
+          setText(JSON.stringify(merged, null, 2));
+        }
+        setLoading(false);
+      });
+  }, []);
+
+  const save = async () => {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      return toast({ title: "Invalid JSON", variant: "destructive" });
+    }
+    setSaving(true);
+    const { data, error } = await supabase.functions.invoke("admin-api?action=game-settings-update", {
+      method: "POST",
+      headers: { "x-admin-password": password },
+      body: { data: parsed },
+    });
+    setSaving(false);
+    if (error || data?.error) toast({ title: "Error", description: data?.error || error?.message, variant: "destructive" });
+    else toast({ title: "Game settings saved" });
+  };
+
+  const reset = () => {
+    if (!confirm("Reset all game settings to defaults?")) return;
+    setText(JSON.stringify(defaultGameSettings, null, 2));
+  };
+
+  return (
+    <div className="space-y-4 max-w-4xl">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="font-display text-2xl tracking-wider skew-text italic">/DRAEYEXGAME SETTINGS</h2>
+          <p className="font-mono text-[11px] text-muted-foreground tracking-widest mt-1">
+            // EDIT THE PAUSE-MENU SETTINGS JSON. CHANGES SHOW LIVE AT /draeyexgame
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <button onClick={reset} className="font-display tracking-widest text-xs px-4 py-2 border border-border rounded-sm hover:border-primary transition-colors">
+            RESET DEFAULTS
+          </button>
+          <button onClick={save} disabled={saving || loading} className="inline-flex items-center gap-2 bg-primary text-primary-foreground font-display tracking-widest text-xs px-4 py-2 rounded-sm hover:shadow-red transition-all disabled:opacity-50">
+            <Save className="w-4 h-4" /> {saving ? "SAVING..." : "SAVE"}
+          </button>
+        </div>
+      </div>
+      <textarea
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        rows={30}
+        spellCheck={false}
+        className="w-full bg-background border border-border rounded-sm px-3 py-2 focus:border-primary outline-none font-mono text-xs leading-relaxed"
+      />
+    </div>
+  );
+};
+
 const inputCls = "w-full bg-background border border-border rounded-sm px-3 py-2 focus:border-primary outline-none text-sm";
 
 const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
