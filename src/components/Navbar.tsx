@@ -14,6 +14,7 @@ const Navbar = () => {
           <a href="/#servers" className="hover:text-primary transition-colors">SERVERS</a>
           <a href="/texturepack" className="hover:text-primary transition-colors">PACKS</a>
           <a href="/draeyexpvp+" className="hover:text-primary transition-colors">MODPACK</a>
+          <a href="/draeyexgame" className="hover:text-primary transition-colors">GAME</a>
           <a href={SOCIALS.discord} target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">DISCORD</a>
         </div>
         <a
