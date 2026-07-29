@@ -124,7 +124,7 @@ const Admin = () => {
 
       <div className="container py-6">
         <div className="flex gap-2 border-b border-border mb-8">
-          {(["mods", "packs", "settings"] as Tab[]).map((t) => (
+          {(["mods", "packs", "settings", "game"] as Tab[]).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -140,6 +140,7 @@ const Admin = () => {
         {tab === "mods" && <ModsTab password={password} />}
         {tab === "packs" && <PacksTab password={password} />}
         {tab === "settings" && <SettingsTab password={password} />}
+        {tab === "game" && <GameTab password={password} />}
       </div>
     </div>
   );
