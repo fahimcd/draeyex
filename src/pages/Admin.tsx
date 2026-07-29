@@ -167,6 +167,13 @@ const ModsTab = ({ password }: { password: string }) => {
       mc_version: editing.mc_version || null,
       category: editing.category || null,
       sort_order: editing.sort_order ?? (mods.length + 1) * 10,
+      description: editing.description || null,
+      author: editing.author || null,
+      icon_url: editing.icon_url || null,
+      discord_url: editing.discord_url || null,
+      issues_url: editing.issues_url || null,
+      license: editing.license || null,
+      is_client: editing.is_client ?? true,
     };
     if (isEdit) payload.id = editing.id;
 
