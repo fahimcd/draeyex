@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { LogOut, Trash2, Upload, Plus, Save, Pencil, X } from "lucide-react";
+import { LogOut, Trash2, Upload, Plus, Save, Pencil, X, Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
+import { defaultGameSettings, type GameSettings } from "@/lib/gameDefaults";
 
 interface Pack {
   id: string;
@@ -11,6 +12,7 @@ interface Pack {
   downloads: number;
   file_url: string;
   image_url: string | null;
+  is_selected: boolean;
 }
 
 interface Mod {
@@ -20,10 +22,17 @@ interface Mod {
   mc_version: string | null;
   category: string | null;
   sort_order: number;
+  description: string | null;
+  author: string | null;
+  icon_url: string | null;
+  discord_url: string | null;
+  issues_url: string | null;
+  license: string | null;
+  is_client: boolean;
 }
 
 const PWD_KEY = "draeyex_admin_pwd";
-type Tab = "packs" | "mods" | "settings";
+type Tab = "packs" | "mods" | "settings" | "game";
 
 const Admin = () => {
   const [password, setPassword] = useState("");
@@ -115,7 +124,7 @@ const Admin = () => {
 
       <div className="container py-6">
         <div className="flex gap-2 border-b border-border mb-8">
-          {(["mods", "packs", "settings"] as Tab[]).map((t) => (
+          {(["mods", "packs", "settings", "game"] as Tab[]).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -131,6 +140,7 @@ const Admin = () => {
         {tab === "mods" && <ModsTab password={password} />}
         {tab === "packs" && <PacksTab password={password} />}
         {tab === "settings" && <SettingsTab password={password} />}
+        {tab === "game" && <GameTab password={password} />}
       </div>
     </div>
   );
@@ -157,6 +167,13 @@ const ModsTab = ({ password }: { password: string }) => {
       mc_version: editing.mc_version || null,
       category: editing.category || null,
       sort_order: editing.sort_order ?? (mods.length + 1) * 10,
+      description: editing.description || null,
+      author: editing.author || null,
+      icon_url: editing.icon_url || null,
+      discord_url: editing.discord_url || null,
+      issues_url: editing.issues_url || null,
+      license: editing.license || null,
+      is_client: editing.is_client ?? true,
     };
     if (isEdit) payload.id = editing.id;
 
@@ -220,10 +237,34 @@ const ModsTab = ({ password }: { password: string }) => {
             <Field label="MC VERSION">
               <input className={inputCls} placeholder="1.21.11" value={editing.mc_version || ""} onChange={(e) => setEditing({ ...editing, mc_version: e.target.value })} />
             </Field>
+            <Field label="AUTHOR">
+              <input className={inputCls} value={editing.author || ""} onChange={(e) => setEditing({ ...editing, author: e.target.value })} />
+            </Field>
+            <Field label="ICON URL">
+              <input className={inputCls} placeholder="https://..." value={editing.icon_url || ""} onChange={(e) => setEditing({ ...editing, icon_url: e.target.value })} />
+            </Field>
+            <Field label="DISCORD URL">
+              <input className={inputCls} value={editing.discord_url || ""} onChange={(e) => setEditing({ ...editing, discord_url: e.target.value })} />
+            </Field>
+            <Field label="ISSUES URL">
+              <input className={inputCls} value={editing.issues_url || ""} onChange={(e) => setEditing({ ...editing, issues_url: e.target.value })} />
+            </Field>
+            <Field label="LICENSE">
+              <input className={inputCls} placeholder="MIT, LGPL..." value={editing.license || ""} onChange={(e) => setEditing({ ...editing, license: e.target.value })} />
+            </Field>
             <Field label="SORT ORDER">
               <input type="number" className={inputCls} value={editing.sort_order ?? ""} onChange={(e) => setEditing({ ...editing, sort_order: parseInt(e.target.value) || 0 })} />
             </Field>
+            <Field label="CLIENT MOD">
+              <label className="flex items-center gap-2 mt-2">
+                <input type="checkbox" checked={editing.is_client ?? true} onChange={(e) => setEditing({ ...editing, is_client: e.target.checked })} />
+                <span className="font-mono text-xs">Runs on client</span>
+              </label>
+            </Field>
           </div>
+          <Field label="DESCRIPTION">
+            <textarea className={inputCls} rows={3} value={editing.description || ""} onChange={(e) => setEditing({ ...editing, description: e.target.value })} />
+          </Field>
           <button onClick={save} className="inline-flex items-center gap-2 bg-primary text-primary-foreground font-display tracking-widest text-xs px-4 py-2 rounded-sm hover:shadow-red transition-all">
             <Save className="w-4 h-4" /> SAVE
           </button>
@@ -381,14 +422,33 @@ const PacksTab = ({ password }: { password: string }) => {
         <div className="space-y-3">
           {packs.length === 0 && <p className="font-mono text-sm text-muted-foreground">// NO PACKS YET</p>}
           {packs.map((p) => (
-            <div key={p.id} className="bg-card border border-border rounded-sm p-4 flex items-center gap-4">
+            <div key={p.id} className={`bg-card border rounded-sm p-4 flex items-center gap-4 ${p.is_selected ? "border-primary" : "border-border"}`}>
               {p.image_url && <img src={p.image_url} alt={p.title} className="w-16 h-16 object-cover rounded-sm" />}
               <div className="flex-1 min-w-0">
-                <p className="font-display tracking-wider truncate">{p.title}</p>
+                <p className="font-display tracking-wider truncate">
+                  {p.title}
+                  {p.is_selected && <span className="ml-2 text-[10px] font-mono text-primary">// SELECTED</span>}
+                </p>
                 <p className="font-mono text-[11px] text-muted-foreground tracking-widest">
                   {p.resolution || "—"} · {p.mc_version || "—"} · {p.downloads} DLs
                 </p>
               </div>
+              <button
+                onClick={async () => {
+                  const { data, error } = await supabase.functions.invoke("admin-api?action=pack-set-selected", {
+                    method: "POST",
+                    headers: { "x-admin-password": password },
+                    body: { id: p.id, is_selected: !p.is_selected },
+                  });
+                  if (error || data?.error) toast({ title: "Error", description: data?.error || error?.message, variant: "destructive" });
+                  else load();
+                }}
+                className="p-2 text-muted-foreground hover:text-primary"
+                aria-label={p.is_selected ? "Deselect" : "Select"}
+                title={p.is_selected ? "Deselect (game menu)" : "Set as selected in game menu"}
+              >
+                <Check className={`w-4 h-4 ${p.is_selected ? "text-primary" : ""}`} />
+              </button>
               <button onClick={() => remove(p.id)} className="p-2 text-muted-foreground hover:text-primary" aria-label="Delete">
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -396,6 +456,79 @@ const PacksTab = ({ password }: { password: string }) => {
           ))}
         </div>
       </section>
+    </div>
+  );
+};
+
+/* ---------------- GAME TAB (pause menu settings) ---------------- */
+const GameTab = ({ password }: { password: string }) => {
+  const [text, setText] = useState<string>(JSON.stringify(defaultGameSettings, null, 2));
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    supabase
+      .from("game_settings")
+      .select("data")
+      .eq("id", 1)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data?.data && Object.keys(data.data as object).length > 0) {
+          const merged = { ...defaultGameSettings, ...(data.data as Partial<GameSettings>) };
+          setText(JSON.stringify(merged, null, 2));
+        }
+        setLoading(false);
+      });
+  }, []);
+
+  const save = async () => {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      return toast({ title: "Invalid JSON", variant: "destructive" });
+    }
+    setSaving(true);
+    const { data, error } = await supabase.functions.invoke("admin-api?action=game-settings-update", {
+      method: "POST",
+      headers: { "x-admin-password": password },
+      body: { data: parsed },
+    });
+    setSaving(false);
+    if (error || data?.error) toast({ title: "Error", description: data?.error || error?.message, variant: "destructive" });
+    else toast({ title: "Game settings saved" });
+  };
+
+  const reset = () => {
+    if (!confirm("Reset all game settings to defaults?")) return;
+    setText(JSON.stringify(defaultGameSettings, null, 2));
+  };
+
+  return (
+    <div className="space-y-4 max-w-4xl">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="font-display text-2xl tracking-wider skew-text italic">/DRAEYEXGAME SETTINGS</h2>
+          <p className="font-mono text-[11px] text-muted-foreground tracking-widest mt-1">
+            // EDIT THE PAUSE-MENU SETTINGS JSON. CHANGES SHOW LIVE AT /draeyexgame
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <button onClick={reset} className="font-display tracking-widest text-xs px-4 py-2 border border-border rounded-sm hover:border-primary transition-colors">
+            RESET DEFAULTS
+          </button>
+          <button onClick={save} disabled={saving || loading} className="inline-flex items-center gap-2 bg-primary text-primary-foreground font-display tracking-widest text-xs px-4 py-2 rounded-sm hover:shadow-red transition-all disabled:opacity-50">
+            <Save className="w-4 h-4" /> {saving ? "SAVING..." : "SAVE"}
+          </button>
+        </div>
+      </div>
+      <textarea
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        rows={30}
+        spellCheck={false}
+        className="w-full bg-background border border-border rounded-sm px-3 py-2 focus:border-primary outline-none font-mono text-xs leading-relaxed"
+      />
     </div>
   );
 };

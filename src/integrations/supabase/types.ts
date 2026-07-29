@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      game_settings: {
+        Row: {
+          data: Json
+          id: number
+          updated_at: string
+        }
+        Insert: {
+          data?: Json
+          id?: number
+          updated_at?: string
+        }
+        Update: {
+          data?: Json
+          id?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       modpack_settings: {
         Row: {
           description: string | null
@@ -40,27 +58,48 @@ export type Database = {
       }
       mods: {
         Row: {
+          author: string | null
           category: string | null
           created_at: string
+          description: string | null
+          discord_url: string | null
+          icon_url: string | null
           id: string
+          is_client: boolean
+          issues_url: string | null
+          license: string | null
           mc_version: string | null
           modrinth_url: string | null
           name: string
           sort_order: number
         }
         Insert: {
+          author?: string | null
           category?: string | null
           created_at?: string
+          description?: string | null
+          discord_url?: string | null
+          icon_url?: string | null
           id?: string
+          is_client?: boolean
+          issues_url?: string | null
+          license?: string | null
           mc_version?: string | null
           modrinth_url?: string | null
           name: string
           sort_order?: number
         }
         Update: {
+          author?: string | null
           category?: string | null
           created_at?: string
+          description?: string | null
+          discord_url?: string | null
+          icon_url?: string | null
           id?: string
+          is_client?: boolean
+          issues_url?: string | null
+          license?: string | null
           mc_version?: string | null
           modrinth_url?: string | null
           name?: string
@@ -77,6 +116,7 @@ export type Database = {
           file_url: string
           id: string
           image_url: string | null
+          is_selected: boolean
           mc_version: string | null
           resolution: string | null
           title: string
@@ -89,6 +129,7 @@ export type Database = {
           file_url: string
           id?: string
           image_url?: string | null
+          is_selected?: boolean
           mc_version?: string | null
           resolution?: string | null
           title: string
@@ -101,6 +142,7 @@ export type Database = {
           file_url?: string
           id?: string
           image_url?: string | null
+          is_selected?: boolean
           mc_version?: string | null
           resolution?: string | null
           title?: string
