@@ -132,6 +132,30 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
 
+    // ===== TEXTURE PACK SELECTION =====
+    if (action === "pack-set-selected") {
+      if (!requirePwd()) return json({ error: "Unauthorized" }, 401);
+      const { id, is_selected } = await req.json();
+      if (!id) return json({ error: "Missing id" }, 400);
+      const { error } = await supabase.from("texture_packs").update({ is_selected: !!is_selected }).eq("id", id);
+      if (error) return json({ error: error.message }, 500);
+      return json({ ok: true });
+    }
+
+    // ===== GAME SETTINGS (pause menu) =====
+    if (action === "game-settings-update") {
+      if (!requirePwd()) return json({ error: "Unauthorized" }, 401);
+      const { data } = await req.json();
+      if (typeof data !== "object" || data === null) return json({ error: "Invalid data" }, 400);
+      const { error } = await supabase.from("game_settings").upsert({
+        id: 1,
+        data,
+        updated_at: new Date().toISOString(),
+      });
+      if (error) return json({ error: error.message }, 500);
+      return json({ ok: true });
+    }
+
     return json({ error: "Unknown action" }, 400);
   } catch (e) {
     return json({ error: (e as Error).message }, 500);
