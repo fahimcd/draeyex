@@ -422,14 +422,33 @@ const PacksTab = ({ password }: { password: string }) => {
         <div className="space-y-3">
           {packs.length === 0 && <p className="font-mono text-sm text-muted-foreground">// NO PACKS YET</p>}
           {packs.map((p) => (
-            <div key={p.id} className="bg-card border border-border rounded-sm p-4 flex items-center gap-4">
+            <div key={p.id} className={`bg-card border rounded-sm p-4 flex items-center gap-4 ${p.is_selected ? "border-primary" : "border-border"}`}>
               {p.image_url && <img src={p.image_url} alt={p.title} className="w-16 h-16 object-cover rounded-sm" />}
               <div className="flex-1 min-w-0">
-                <p className="font-display tracking-wider truncate">{p.title}</p>
+                <p className="font-display tracking-wider truncate">
+                  {p.title}
+                  {p.is_selected && <span className="ml-2 text-[10px] font-mono text-primary">// SELECTED</span>}
+                </p>
                 <p className="font-mono text-[11px] text-muted-foreground tracking-widest">
                   {p.resolution || "—"} · {p.mc_version || "—"} · {p.downloads} DLs
                 </p>
               </div>
+              <button
+                onClick={async () => {
+                  const { data, error } = await supabase.functions.invoke("admin-api?action=pack-set-selected", {
+                    method: "POST",
+                    headers: { "x-admin-password": password },
+                    body: { id: p.id, is_selected: !p.is_selected },
+                  });
+                  if (error || data?.error) toast({ title: "Error", description: data?.error || error?.message, variant: "destructive" });
+                  else load();
+                }}
+                className="p-2 text-muted-foreground hover:text-primary"
+                aria-label={p.is_selected ? "Deselect" : "Select"}
+                title={p.is_selected ? "Deselect (game menu)" : "Set as selected in game menu"}
+              >
+                <Check className={`w-4 h-4 ${p.is_selected ? "text-primary" : ""}`} />
+              </button>
               <button onClick={() => remove(p.id)} className="p-2 text-muted-foreground hover:text-primary" aria-label="Delete">
                 <Trash2 className="w-4 h-4" />
               </button>
