@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { LogOut, Trash2, Upload, Plus, Save, Pencil, X } from "lucide-react";
+import { LogOut, Trash2, Upload, Plus, Save, Pencil, X, Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
+import { defaultGameSettings, type GameSettings } from "@/lib/gameDefaults";
 
 interface Pack {
   id: string;
@@ -11,6 +12,7 @@ interface Pack {
   downloads: number;
   file_url: string;
   image_url: string | null;
+  is_selected: boolean;
 }
 
 interface Mod {
@@ -20,10 +22,17 @@ interface Mod {
   mc_version: string | null;
   category: string | null;
   sort_order: number;
+  description: string | null;
+  author: string | null;
+  icon_url: string | null;
+  discord_url: string | null;
+  issues_url: string | null;
+  license: string | null;
+  is_client: boolean;
 }
 
 const PWD_KEY = "draeyex_admin_pwd";
-type Tab = "packs" | "mods" | "settings";
+type Tab = "packs" | "mods" | "settings" | "game";
 
 const Admin = () => {
   const [password, setPassword] = useState("");
