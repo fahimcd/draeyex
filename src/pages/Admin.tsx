@@ -230,10 +230,34 @@ const ModsTab = ({ password }: { password: string }) => {
             <Field label="MC VERSION">
               <input className={inputCls} placeholder="1.21.11" value={editing.mc_version || ""} onChange={(e) => setEditing({ ...editing, mc_version: e.target.value })} />
             </Field>
+            <Field label="AUTHOR">
+              <input className={inputCls} value={editing.author || ""} onChange={(e) => setEditing({ ...editing, author: e.target.value })} />
+            </Field>
+            <Field label="ICON URL">
+              <input className={inputCls} placeholder="https://..." value={editing.icon_url || ""} onChange={(e) => setEditing({ ...editing, icon_url: e.target.value })} />
+            </Field>
+            <Field label="DISCORD URL">
+              <input className={inputCls} value={editing.discord_url || ""} onChange={(e) => setEditing({ ...editing, discord_url: e.target.value })} />
+            </Field>
+            <Field label="ISSUES URL">
+              <input className={inputCls} value={editing.issues_url || ""} onChange={(e) => setEditing({ ...editing, issues_url: e.target.value })} />
+            </Field>
+            <Field label="LICENSE">
+              <input className={inputCls} placeholder="MIT, LGPL..." value={editing.license || ""} onChange={(e) => setEditing({ ...editing, license: e.target.value })} />
+            </Field>
             <Field label="SORT ORDER">
               <input type="number" className={inputCls} value={editing.sort_order ?? ""} onChange={(e) => setEditing({ ...editing, sort_order: parseInt(e.target.value) || 0 })} />
             </Field>
+            <Field label="CLIENT MOD">
+              <label className="flex items-center gap-2 mt-2">
+                <input type="checkbox" checked={editing.is_client ?? true} onChange={(e) => setEditing({ ...editing, is_client: e.target.checked })} />
+                <span className="font-mono text-xs">Runs on client</span>
+              </label>
+            </Field>
           </div>
+          <Field label="DESCRIPTION">
+            <textarea className={inputCls} rows={3} value={editing.description || ""} onChange={(e) => setEditing({ ...editing, description: e.target.value })} />
+          </Field>
           <button onClick={save} className="inline-flex items-center gap-2 bg-primary text-primary-foreground font-display tracking-widest text-xs px-4 py-2 rounded-sm hover:shadow-red transition-all">
             <Save className="w-4 h-4" /> SAVE
           </button>
