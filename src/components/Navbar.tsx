@@ -1,31 +1,43 @@
-import { Youtube } from "lucide-react";
+import { MessageCircle, Package, Youtube } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import profileImage from "@/assets/draeyex-profile.jpg.asset.json";
 import { SOCIALS } from "@/lib/social";
 
 const Navbar = () => {
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 backdrop-blur-md bg-background/70 border-b border-border/50">
-      <nav className="container flex items-center justify-between h-16">
-        <a href="#" className="font-display text-2xl tracking-wider">
-          DRAE<span className="text-primary">YEX</span>
+    <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur">
+      <nav className="container flex h-[76px] items-center justify-between gap-3">
+        <a href="/" className="flex shrink-0 items-center gap-2.5" aria-label="DRAEYEX home">
+          <img
+            src={profileImage.url}
+            alt=""
+            className="h-10 w-10 border border-primary/40 object-cover"
+          />
+          <span className="font-display text-xl">
+            DRAE<span className="text-primary">YEX</span>
+          </span>
         </a>
-        <div className="hidden md:flex items-center gap-8 font-display text-sm tracking-widest">
-          <a href="/#channel" className="hover:text-primary transition-colors">CHANNEL</a>
-          <a href="/#legends" className="hover:text-primary transition-colors">LEGENDS</a>
-          <a href="/#servers" className="hover:text-primary transition-colors">SERVERS</a>
-          <a href="/texturepack" className="hover:text-primary transition-colors">PACKS</a>
-          <a href="/draeyexpvp+" className="hover:text-primary transition-colors">MODPACK</a>
-          <a href="/draeyexgame" className="hover:text-primary transition-colors">GAME</a>
-          <a href={SOCIALS.discord} target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">DISCORD</a>
+        <div className="flex items-center gap-2 sm:gap-5">
+          <a
+            href="/texturepack"
+            className="inline-flex items-center gap-2 whitespace-nowrap font-display text-xs text-foreground transition-colors hover:text-primary sm:text-sm"
+          >
+            <Package className="h-4 w-4" />
+            <span className="hidden sm:inline">TEXTURE PACKS</span>
+            <span className="sm:hidden">PACKS</span>
+          </a>
+          <Button asChild size="icon" variant="outline" className="h-9 w-9 rounded-sm">
+            <a href={SOCIALS.discord} target="_blank" rel="noopener noreferrer" aria-label="Join DRAEYEX on Discord" title="Discord">
+              <MessageCircle />
+            </a>
+          </Button>
+          <Button asChild size="sm" className="h-9 rounded-sm px-3 font-display">
+            <a href={SOCIALS.youtube} target="_blank" rel="noopener noreferrer" aria-label="Visit DRAEYEX on YouTube">
+              <Youtube />
+              <span className="hidden sm:inline">YOUTUBE</span>
+            </a>
+          </Button>
         </div>
-        <a
-          href={SOCIALS.youtube}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 bg-primary text-primary-foreground font-display tracking-widest text-sm px-5 py-2.5 rounded-sm hover:shadow-red transition-all"
-        >
-          <Youtube className="w-4 h-4" />
-          SUBSCRIBE
-        </a>
       </nav>
     </header>
   );

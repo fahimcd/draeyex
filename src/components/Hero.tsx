@@ -1,56 +1,62 @@
-import { Youtube, MessageCircle } from "lucide-react";
+import { ArrowUpRight, MessageCircle, Package, Youtube } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import profileImage from "@/assets/draeyex-profile.jpg.asset.json";
 import { SOCIALS } from "@/lib/social";
 
 const Hero = () => {
   return (
-    <section className="relative min-h-screen flex items-center justify-center overflow-hidden bg-gradient-hero grid-pattern">
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-background pointer-events-none" />
+    <section className="border-b border-border bg-background">
+      <div className="container grid min-h-[calc(100svh-76px)] items-center gap-12 py-14 lg:grid-cols-[1.05fr_0.95fr] lg:py-16">
+        <div className="max-w-2xl">
+          <p className="border-l-2 border-primary pl-3 font-mono text-xs text-primary">
+            MINECRAFT PVP CREATOR
+          </p>
+          <h1 className="mt-5 font-display text-6xl leading-none sm:text-7xl lg:text-8xl">
+            DRAE<span className="text-primary">YEX</span>
+          </h1>
+          <p className="mt-5 font-mono text-sm text-muted-foreground sm:text-base">
+            Minecraft PvP · Montages · Highlights
+          </p>
+          <p className="mt-5 max-w-lg text-base leading-relaxed text-foreground/80">
+            Official home of DRAEYEX. Watch the latest videos, join the community, and find my PvP texture packs.
+          </p>
 
-      <div className="container relative z-10 text-center px-4">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 mb-8 border border-primary/30 bg-primary/10 rounded-full font-mono text-[11px] tracking-[0.25em] text-primary animate-fade-up">
-          <span className="relative flex w-2 h-2">
-            <span className="absolute inset-0 rounded-full bg-primary animate-ping opacity-75" />
-            <span className="relative rounded-full w-2 h-2 bg-primary" />
-          </span>
-          LIVE ON YOUTUBE — {SOCIALS.youtubeHandle}
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Button asChild size="lg" className="rounded-sm font-display">
+              <a href={SOCIALS.youtube} target="_blank" rel="noopener noreferrer">
+                <Youtube />
+                WATCH ON YOUTUBE
+                <ArrowUpRight />
+              </a>
+            </Button>
+            <Button asChild size="lg" variant="outline" className="rounded-sm font-display">
+              <a href={SOCIALS.discord} target="_blank" rel="noopener noreferrer">
+                <MessageCircle />
+                JOIN DISCORD
+              </a>
+            </Button>
+          </div>
+
+          <a
+            href="/texturepack"
+            className="mt-6 inline-flex items-center gap-2 font-mono text-sm text-muted-foreground transition-colors hover:text-primary"
+          >
+            <Package className="h-4 w-4" />
+            Browse texture packs
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </a>
         </div>
 
-        <h1 className="font-display leading-[0.9] text-6xl sm:text-8xl md:text-9xl lg:text-[11rem] animate-fade-up">
-          <span className="block skew-text italic">UNLEASH</span>
-          <span className="block skew-text italic text-primary mt-2">THE BEAST.</span>
-        </h1>
-
-        <p className="mt-10 font-mono text-xs sm:text-sm tracking-[0.3em] text-muted-foreground animate-fade-up" style={{ animationDelay: '0.2s', opacity: 0 }}>
-          // MINECRAFT PVP · MONTAGES · HIGHLIGHTS
-        </p>
-
-        <div className="mt-12 flex flex-col sm:flex-row items-center justify-center gap-4 animate-fade-up" style={{ animationDelay: '0.4s', opacity: 0 }}>
-          <a
-            href={SOCIALS.youtube}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 font-display tracking-widest text-sm px-8 py-4 bg-primary text-primary-foreground rounded-sm hover:shadow-red transition-all min-w-[220px]"
-          >
-            <Youtube className="w-5 h-5" />
-            SUBSCRIBE
-          </a>
-          <a
-            href={SOCIALS.discord}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 font-display tracking-widest text-sm px-8 py-4 bg-card border border-border text-foreground rounded-sm hover:border-primary transition-all min-w-[220px]"
-          >
-            <MessageCircle className="w-5 h-5" />
-            JOIN DISCORD
-          </a>
+        <div className="flex justify-center lg:justify-end">
+          <div className="aspect-square w-full max-w-[390px] border border-primary/40 bg-secondary p-1">
+            <img
+              src={profileImage.url}
+              alt="DRAEYEX Minecraft profile"
+              className="h-full w-full object-cover"
+              fetchPriority="high"
+            />
+          </div>
         </div>
-      </div>
-
-      <div className="absolute top-20 left-6 font-mono text-xs text-muted-foreground/40 tracking-widest hidden md:block">
-        [SYSTEM] WORLD LOADED
-      </div>
-      <div className="absolute bottom-6 right-6 font-mono text-xs text-muted-foreground/40 tracking-widest hidden md:block">
-        v2.4.0 // ONLINE
       </div>
     </section>
   );

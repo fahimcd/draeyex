@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { Download, Package } from "lucide-react";
+import { Download, ExternalLink, Package } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { supabase } from "@/integrations/supabase/client";
+import { isExternalPackUrl } from "@/lib/externalPackUrl";
 
 interface Pack {
   id: string;
@@ -18,107 +20,93 @@ interface Pack {
 const TexturePack = () => {
   const [packs, setPacks] = useState<Pack[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     document.title = "Texture Packs // DRAEYEX";
+    let active = true;
     supabase
       .from("texture_packs")
       .select("*")
       .order("created_at", { ascending: false })
-      .then(({ data }) => {
+      .then(({ data, error }) => {
+        if (!active) return;
         setPacks((data as Pack[]) || []);
+        setLoadError(Boolean(error));
         setLoading(false);
       });
+    return () => { active = false; };
   }, []);
-
-  const handleDownload = async (pack: Pack) => {
-    await supabase
-      .from("texture_packs")
-      .update({ downloads: pack.downloads + 1 })
-      .eq("id", pack.id);
-    window.open(pack.file_url, "_blank");
-  };
 
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <main className="pt-32 pb-20 grid-pattern">
-        <div className="container">
-          <div className="text-center mb-16">
-            <p className="font-mono text-[11px] tracking-[0.3em] text-primary mb-4">// PVP ARSENAL</p>
-            <h1 className="font-display text-5xl md:text-7xl skew-text italic">
-              TEXTURE <span className="text-primary">PACKS</span>
-            </h1>
-            <p className="mt-6 text-muted-foreground max-w-xl mx-auto">
-              Hand-crafted PvP packs used in DRAEYEX montages. Drop into your resource packs folder and dominate.
-            </p>
-          </div>
-
-          {loading ? (
-            <p className="text-center font-mono text-muted-foreground">// LOADING...</p>
-          ) : packs.length === 0 ? (
-            <div className="text-center py-20 border border-dashed border-border rounded-sm">
-              <Package className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
-              <p className="font-mono text-sm text-muted-foreground tracking-widest">
-                // NO PACKS UPLOADED YET
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {packs.map((pack) => (
-                <div
-                  key={pack.id}
-                  className="group bg-card border border-border rounded-sm overflow-hidden hover:border-primary transition-all"
-                >
-                  <div className="aspect-video bg-secondary overflow-hidden relative">
-                    {pack.image_url ? (
-                      <img
-                        src={pack.image_url}
-                        alt={pack.title}
-                        loading="lazy"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center">
-                        <Package className="w-12 h-12 text-muted-foreground" />
-                      </div>
-                    )}
-                    <div className="absolute top-2 right-2 flex gap-1.5">
-                      {pack.resolution && (
-                        <span className="bg-background/80 backdrop-blur px-2 py-1 font-mono text-[10px] tracking-widest text-primary border border-primary/30 rounded-sm">
-                          {pack.resolution}
-                        </span>
-                      )}
-                      {pack.mc_version && (
-                        <span className="bg-background/80 backdrop-blur px-2 py-1 font-mono text-[10px] tracking-widest border border-border rounded-sm">
-                          {pack.mc_version}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="p-5">
-                    <h3 className="font-display text-xl tracking-wider mb-2">{pack.title}</h3>
-                    {pack.description && (
-                      <p className="text-sm text-muted-foreground line-clamp-2 mb-4">{pack.description}</p>
-                    )}
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs text-muted-foreground tracking-widest">
-                        {pack.downloads} DLs
-                      </span>
-                      <button
-                        onClick={() => handleDownload(pack)}
-                        className="inline-flex items-center gap-2 bg-primary text-primary-foreground font-display tracking-widest text-xs px-4 py-2 rounded-sm hover:shadow-red transition-all"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        DOWNLOAD
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+      <main className="container min-h-[calc(100svh-76px)] py-16 sm:py-20">
+        <div className="mb-10 max-w-2xl border-b border-border pb-8">
+          <p className="font-mono text-xs text-primary">DRAEYEX / DOWNLOADS</p>
+          <h1 className="mt-4 font-display text-5xl sm:text-6xl">
+            TEXTURE <span className="text-primary">PACKS</span>
+          </h1>
+          <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+            PvP packs from DRAEYEX.
+          </p>
         </div>
+
+        {loading ? (
+          <p className="font-mono text-sm text-muted-foreground">Loading texture packs…</p>
+        ) : loadError ? (
+          <p role="alert" className="font-mono text-sm text-destructive">Could not load texture packs.</p>
+        ) : packs.length === 0 ? (
+          <div className="border border-dashed border-border py-16 text-center">
+            <Package className="mx-auto mb-4 h-10 w-10 text-muted-foreground" />
+            <p className="font-mono text-sm text-muted-foreground">No texture packs available yet.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            {packs.map((pack) => {
+              const hasDownloadLink = isExternalPackUrl(pack.file_url);
+              const previewUrl = pack.image_url && isExternalPackUrl(pack.image_url) ? pack.image_url : null;
+
+              return (
+                <article key={pack.id} className="overflow-hidden border border-border bg-card">
+                  <div className="grid min-h-44 grid-cols-1 sm:grid-cols-[180px_1fr]">
+                    <div className="flex aspect-[16/9] items-center justify-center overflow-hidden bg-secondary sm:aspect-auto">
+                      {previewUrl ? (
+                        <img src={previewUrl} alt={`${pack.title} preview`} loading="lazy" className="h-full w-full object-cover" />
+                      ) : (
+                        <Package className="h-10 w-10 text-muted-foreground" />
+                      )}
+                    </div>
+                    <div className="flex min-w-0 flex-col p-5">
+                      <div className="flex flex-wrap gap-2 font-mono text-[11px] text-muted-foreground">
+                        {pack.resolution && <span>{pack.resolution}</span>}
+                        {pack.resolution && pack.mc_version && <span aria-hidden="true">·</span>}
+                        {pack.mc_version && <span>Minecraft {pack.mc_version}</span>}
+                      </div>
+                      <h2 className="mt-3 font-display text-xl">{pack.title}</h2>
+                      {pack.description && (
+                        <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{pack.description}</p>
+                      )}
+                      <div className="mt-auto pt-5">
+                        {hasDownloadLink ? (
+                          <Button asChild size="sm" className="rounded-sm font-display">
+                            <a href={pack.file_url} target="_blank" rel="noopener noreferrer">
+                              <Download />
+                              DOWNLOAD PACK
+                              <ExternalLink />
+                            </a>
+                          </Button>
+                        ) : (
+                          <p className="font-mono text-xs text-muted-foreground">Download link unavailable.</p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </main>
       <Footer />
     </div>

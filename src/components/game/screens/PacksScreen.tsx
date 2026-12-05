@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import MenuButton from "../MenuButton";
 import { supabase } from "@/integrations/supabase/client";
 import { Package, ChevronRight, ChevronLeft } from "lucide-react";
+import { isExternalPackUrl } from "@/lib/externalPackUrl";
 
 interface Pack {
   id: string;
@@ -57,7 +58,7 @@ const PacksScreen = ({ back }: { back: () => void }) => {
           {p.description || "Texture pack"}
         </div>
       </div>
-      {p.file_url && (
+      {isExternalPackUrl(p.file_url) && (
         <a
           href={p.file_url}
           target="_blank"

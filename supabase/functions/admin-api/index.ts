@@ -16,11 +16,13 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   const ADMIN_PASSWORD = Deno.env.get("ADMIN_PASSWORD");
-  if (!ADMIN_PASSWORD) return json({ error: "Server misconfigured" }, 500);
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!ADMIN_PASSWORD || !supabaseUrl || !serviceRoleKey) return json({ error: "Server misconfigured" }, 500);
 
   const supabase = createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    supabaseUrl,
+    serviceRoleKey,
   );
 
   try {
@@ -35,44 +37,47 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
 
-    // ===== TEXTURE PACK UPLOAD (multipart) =====
-    if (action === "upload") {
-      const form = await req.formData();
-      const pwd = form.get("password")?.toString();
-      if (pwd !== ADMIN_PASSWORD) return json({ error: "Unauthorized" }, 401);
-
-      const title = form.get("title")?.toString().trim();
-      const description = form.get("description")?.toString().trim() || null;
-      const mc_version = form.get("mc_version")?.toString().trim() || null;
-      const resolution = form.get("resolution")?.toString().trim() || null;
-      const zipFile = form.get("zipFile") as File | null;
-      const imageFile = form.get("imageFile") as File | null;
-
-      if (!title || title.length > 100) return json({ error: "Invalid title" }, 400);
-      if (!zipFile) return json({ error: "Missing zip file" }, 400);
-
-      const ts = Date.now();
-      const zipPath = `${ts}-${zipFile.name}`;
-      const { error: zErr } = await supabase.storage
-        .from("texturepack-files")
-        .upload(zipPath, zipFile, { contentType: zipFile.type || "application/zip" });
-      if (zErr) return json({ error: zErr.message }, 500);
-      const file_url = supabase.storage.from("texturepack-files").getPublicUrl(zipPath).data.publicUrl;
-
-      let image_url: string | null = null;
-      if (imageFile && imageFile.size > 0) {
-        const imgPath = `${ts}-${imageFile.name}`;
-        const { error: iErr } = await supabase.storage
-          .from("texturepack-images")
-          .upload(imgPath, imageFile, { contentType: imageFile.type });
-        if (iErr) return json({ error: iErr.message }, 500);
-        image_url = supabase.storage.from("texturepack-images").getPublicUrl(imgPath).data.publicUrl;
+    // ===== EXTERNALLY HOSTED TEXTURE PACK LINKS =====
+    const isExternalPackUrl = (value: unknown): value is string => {
+      if (typeof value !== "string" || value.length > 2048) return false;
+      try {
+        const parsed = new URL(value.trim());
+        return parsed.protocol === "https:" &&
+          Boolean(parsed.hostname) &&
+          !parsed.username &&
+          !parsed.password &&
+          !/\/storage\/v1\/object\//i.test(parsed.pathname) &&
+          !/\/__l5e\/assets-v1\//i.test(parsed.pathname);
+      } catch {
+        return false;
       }
+    };
 
-      const { error: dbErr } = await supabase.from("texture_packs").insert({
-        title, description, mc_version, resolution, file_url, image_url,
-      });
-      if (dbErr) return json({ error: dbErr.message }, 500);
+    if (action === "pack-add" || action === "pack-update") {
+      if (!requirePwd()) return json({ error: "Unauthorized" }, 401);
+      const body = await req.json();
+      const id = typeof body.id === "string" ? body.id : "";
+      const title = typeof body.title === "string" ? body.title.trim() : "";
+      const file_url = typeof body.file_url === "string" ? body.file_url.trim() : "";
+      const image_url = typeof body.image_url === "string" ? body.image_url.trim() : "";
+
+      if (!title || title.length > 100) return json({ error: "Title must be 1–100 characters" }, 400);
+      if (!isExternalPackUrl(file_url)) return json({ error: "Download URL must be an external HTTPS link, not app storage" }, 400);
+      if (image_url && !isExternalPackUrl(image_url)) return json({ error: "Preview URL must be an external HTTPS link" }, 400);
+      if (action === "pack-update" && !id) return json({ error: "Missing pack ID" }, 400);
+
+      const packFields = {
+        title,
+        description: typeof body.description === "string" ? body.description.trim() || null : null,
+        mc_version: typeof body.mc_version === "string" ? body.mc_version.trim() || null : null,
+        resolution: typeof body.resolution === "string" ? body.resolution.trim() || null : null,
+        file_url,
+        image_url: image_url || null,
+      };
+      const result = action === "pack-add"
+        ? await supabase.from("texture_packs").insert(packFields)
+        : await supabase.from("texture_packs").update(packFields).eq("id", id);
+      if (result.error) return json({ error: result.error.message }, 500);
       return json({ ok: true });
     }
 

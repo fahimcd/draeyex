@@ -1,8 +1,12 @@
 import { useEffect, useState } from "react";
-import { LogOut, Trash2, Upload, Plus, Save, Pencil, X, Check } from "lucide-react";
+import { LogOut, Trash2, Plus, Save, Pencil, X, Check, Link2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { defaultGameSettings, type GameSettings } from "@/lib/gameDefaults";
+import { isExternalPackUrl } from "@/lib/externalPackUrl";
 
 interface Pack {
   id: string;
@@ -342,16 +346,30 @@ const SettingsTab = ({ password }: { password: string }) => {
   );
 };
 
-/* ---------------- PACKS TAB (existing texturepack uploader) ---------------- */
+/* ---------------- PACKS TAB ---------------- */
+type PackDraft = {
+  id?: string;
+  title: string;
+  description: string;
+  mc_version: string;
+  resolution: string;
+  file_url: string;
+  image_url: string;
+};
+
+const emptyPackDraft = (): PackDraft => ({
+  title: "",
+  description: "",
+  mc_version: "",
+  resolution: "",
+  file_url: "",
+  image_url: "",
+});
+
 const PacksTab = ({ password }: { password: string }) => {
   const [packs, setPacks] = useState<Pack[]>([]);
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [mcVersion, setMcVersion] = useState("");
-  const [resolution, setResolution] = useState("");
-  const [zipFile, setZipFile] = useState<File | null>(null);
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
+  const [draft, setDraft] = useState<PackDraft>(emptyPackDraft);
+  const [savingPack, setSavingPack] = useState(false);
 
   const load = async () => {
     const { data } = await supabase.from("texture_packs").select("*").order("created_at", { ascending: false });
@@ -359,31 +377,39 @@ const PacksTab = ({ password }: { password: string }) => {
   };
   useEffect(() => { load(); }, []);
 
-  const upload = async (e: React.FormEvent) => {
+  const savePack = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!zipFile || !title) return toast({ title: "Title and ZIP required", variant: "destructive" });
-    setUploading(true);
+    if (!draft.title.trim()) return toast({ title: "Title required", variant: "destructive" });
+    if (!isExternalPackUrl(draft.file_url)) {
+      return toast({ title: "Direct HTTPS link required", description: "Use a public link outside app storage.", variant: "destructive" });
+    }
+    if (draft.image_url.trim() && !isExternalPackUrl(draft.image_url)) {
+      return toast({ title: "Preview link must be HTTPS", description: "Use an externally hosted image link.", variant: "destructive" });
+    }
+    setSavingPack(true);
     try {
-      const form = new FormData();
-      form.append("password", password);
-      form.append("title", title);
-      form.append("description", description);
-      form.append("mc_version", mcVersion);
-      form.append("resolution", resolution);
-      form.append("zipFile", zipFile);
-      if (imageFile) form.append("imageFile", imageFile);
-      const { data, error } = await supabase.functions.invoke("admin-api?action=upload", { method: "POST", body: form });
+      const action = draft.id ? "pack-update" : "pack-add";
+      const { data, error } = await supabase.functions.invoke(`admin-api?action=${action}`, {
+        method: "POST",
+        headers: { "x-admin-password": password },
+        body: {
+          id: draft.id,
+          title: draft.title.trim(),
+          description: draft.description.trim() || null,
+          mc_version: draft.mc_version.trim() || null,
+          resolution: draft.resolution.trim() || null,
+          file_url: draft.file_url.trim(),
+          image_url: draft.image_url.trim() || null,
+        },
+      });
       if (error || data?.error) throw new Error(data?.error || error?.message);
-      toast({ title: "Pack uploaded" });
-      setTitle(""); setDescription(""); setMcVersion(""); setResolution(""); setZipFile(null); setImageFile(null);
-      (document.getElementById("zip-input") as HTMLInputElement).value = "";
-      const img = document.getElementById("img-input") as HTMLInputElement;
-      if (img) img.value = "";
+      toast({ title: draft.id ? "Pack updated" : "Pack added" });
+      setDraft(emptyPackDraft());
       load();
     } catch (err: any) {
-      toast({ title: "Upload failed", description: err.message, variant: "destructive" });
+      toast({ title: "Could not save pack", description: err.message, variant: "destructive" });
     } finally {
-      setUploading(false);
+      setSavingPack(false);
     }
   };
 
@@ -399,41 +425,84 @@ const PacksTab = ({ password }: { password: string }) => {
   };
 
   return (
-    <div className="grid lg:grid-cols-2 gap-10">
+    <div className="grid gap-10 lg:grid-cols-2">
       <section>
-        <h2 className="font-display text-2xl tracking-wider mb-6 skew-text italic">UPLOAD PACK</h2>
-        <form onSubmit={upload} className="space-y-4 bg-card border border-border rounded-sm p-6">
-          <Field label="TITLE *"><input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={100} className={inputCls} /></Field>
-          <Field label="DESCRIPTION"><textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={500} rows={3} className={inputCls} /></Field>
+        <h2 className="mb-6 font-display text-2xl">{draft.id ? "EDIT PACK" : "ADD PACK"}</h2>
+        <form onSubmit={savePack} className="space-y-4 border border-border bg-card p-5">
+          <Field label="TITLE *">
+            <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} required maxLength={100} className="rounded-sm" />
+          </Field>
+          <Field label="DESCRIPTION">
+            <Textarea value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} maxLength={500} rows={3} className="rounded-sm" />
+          </Field>
           <div className="grid grid-cols-2 gap-4">
-            <Field label="MC VERSION"><input value={mcVersion} onChange={(e) => setMcVersion(e.target.value)} placeholder="1.8.9" className={inputCls} /></Field>
-            <Field label="RESOLUTION"><input value={resolution} onChange={(e) => setResolution(e.target.value)} placeholder="32x" className={inputCls} /></Field>
+            <Field label="MINECRAFT VERSION">
+              <Input value={draft.mc_version} onChange={(e) => setDraft({ ...draft, mc_version: e.target.value })} placeholder="1.8.9" className="rounded-sm" />
+            </Field>
+            <Field label="RESOLUTION">
+              <Input value={draft.resolution} onChange={(e) => setDraft({ ...draft, resolution: e.target.value })} placeholder="32x" className="rounded-sm" />
+            </Field>
           </div>
-          <Field label="TEXTURE PACK ZIP *"><input id="zip-input" type="file" accept=".zip" required onChange={(e) => setZipFile(e.target.files?.[0] || null)} className={inputCls} /></Field>
-          <Field label="PREVIEW IMAGE"><input id="img-input" type="file" accept="image/*" onChange={(e) => setImageFile(e.target.files?.[0] || null)} className={inputCls} /></Field>
-          <button type="submit" disabled={uploading} className="w-full inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground font-display tracking-widest py-3 rounded-sm hover:shadow-red transition-all disabled:opacity-50">
-            <Upload className="w-4 h-4" /> {uploading ? "UPLOADING..." : "UPLOAD PACK"}
-          </button>
+          <Field label="DIRECT DOWNLOAD URL *">
+            <Input type="url" value={draft.file_url} onChange={(e) => setDraft({ ...draft, file_url: e.target.value })} required placeholder="https://files.example.com/my-pack.zip" className="rounded-sm" />
+          </Field>
+          <Field label="PREVIEW IMAGE URL">
+            <Input type="url" value={draft.image_url} onChange={(e) => setDraft({ ...draft, image_url: e.target.value })} placeholder="https://images.example.com/preview.jpg" className="rounded-sm" />
+          </Field>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" disabled={savingPack} className="rounded-sm font-display">
+              <Link2 className="h-4 w-4" />
+              {savingPack ? "SAVING…" : draft.id ? "UPDATE PACK" : "SAVE PACK"}
+            </Button>
+            {draft.id && (
+              <Button type="button" variant="outline" onClick={() => setDraft(emptyPackDraft())} className="rounded-sm font-display">
+                CANCEL
+              </Button>
+            )}
+          </div>
         </form>
       </section>
 
       <section>
-        <h2 className="font-display text-2xl tracking-wider mb-6 skew-text italic">EXISTING PACKS ({packs.length})</h2>
+        <h2 className="mb-6 font-display text-2xl">EXISTING PACKS ({packs.length})</h2>
         <div className="space-y-3">
-          {packs.length === 0 && <p className="font-mono text-sm text-muted-foreground">// NO PACKS YET</p>}
+          {packs.length === 0 && <p className="font-mono text-sm text-muted-foreground">No packs yet.</p>}
           {packs.map((p) => (
             <div key={p.id} className={`bg-card border rounded-sm p-4 flex items-center gap-4 ${p.is_selected ? "border-primary" : "border-border"}`}>
-              {p.image_url && <img src={p.image_url} alt={p.title} className="w-16 h-16 object-cover rounded-sm" />}
+              {p.image_url && isExternalPackUrl(p.image_url) && <img src={p.image_url} alt={p.title} className="h-16 w-16 object-cover" />}
               <div className="flex-1 min-w-0">
-                <p className="font-display tracking-wider truncate">
+                <p className="truncate font-display">
                   {p.title}
                   {p.is_selected && <span className="ml-2 text-[10px] font-mono text-primary">// SELECTED</span>}
                 </p>
-                <p className="font-mono text-[11px] text-muted-foreground tracking-widest">
-                  {p.resolution || "—"} · {p.mc_version || "—"} · {p.downloads} DLs
+                <p className="font-mono text-[11px] text-muted-foreground">
+                  {p.resolution || "—"} · {p.mc_version || "—"} · {isExternalPackUrl(p.file_url) ? "direct link" : "replace storage link"}
                 </p>
               </div>
-              <button
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-9 w-9"
+                onClick={() => setDraft({
+                  id: p.id,
+                  title: p.title,
+                  description: p.description || "",
+                  mc_version: p.mc_version || "",
+                  resolution: p.resolution || "",
+                  file_url: p.file_url,
+                  image_url: p.image_url || "",
+                })}
+                aria-label={`Edit ${p.title}`}
+                title="Edit pack"
+              >
+                <Pencil className="h-4 w-4" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-9 w-9"
                 onClick={async () => {
                   const { data, error } = await supabase.functions.invoke("admin-api?action=pack-set-selected", {
                     method: "POST",
@@ -443,15 +512,14 @@ const PacksTab = ({ password }: { password: string }) => {
                   if (error || data?.error) toast({ title: "Error", description: data?.error || error?.message, variant: "destructive" });
                   else load();
                 }}
-                className="p-2 text-muted-foreground hover:text-primary"
                 aria-label={p.is_selected ? "Deselect" : "Select"}
                 title={p.is_selected ? "Deselect (game menu)" : "Set as selected in game menu"}
               >
-                <Check className={`w-4 h-4 ${p.is_selected ? "text-primary" : ""}`} />
-              </button>
-              <button onClick={() => remove(p.id)} className="p-2 text-muted-foreground hover:text-primary" aria-label="Delete">
-                <Trash2 className="w-4 h-4" />
-              </button>
+                <Check className={`h-4 w-4 ${p.is_selected ? "text-primary" : ""}`} />
+              </Button>
+              <Button type="button" variant="ghost" size="icon" className="h-9 w-9" onClick={() => remove(p.id)} aria-label={`Delete ${p.title}`} title="Delete pack">
+                <Trash2 className="h-4 w-4" />
+              </Button>
             </div>
           ))}
         </div>

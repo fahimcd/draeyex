@@ -1,8 +1,5 @@
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
-import Channel from "@/components/Channel";
-import Legends from "@/components/Legends";
-import Servers from "@/components/Servers";
 import Footer from "@/components/Footer";
 
 const Index = () => {
@@ -11,9 +8,6 @@ const Index = () => {
       <Navbar />
       <main>
         <Hero />
-        <Channel />
-        <Legends />
-        <Servers />
       </main>
       <Footer />
     </div>
