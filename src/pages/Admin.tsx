@@ -11,6 +11,7 @@ import { isExternalPackUrl } from "@/lib/externalPackUrl";
 interface Pack {
   id: string;
   title: string;
+  description: string | null;
   mc_version: string | null;
   resolution: string | null;
   downloads: number;

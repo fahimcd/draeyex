@@ -6,7 +6,7 @@ import { SOCIALS } from "@/lib/social";
 const Hero = () => {
   return (
     <section className="border-b border-border bg-background">
-      <div className="container grid min-h-[calc(100svh-76px)] items-center gap-12 py-14 lg:grid-cols-[1.05fr_0.95fr] lg:py-16">
+      <div className="container grid min-h-[calc(100svh-76px)] items-center gap-8 py-14 md:grid-cols-[1.05fr_0.95fr] md:gap-10 lg:gap-12 lg:py-16">
         <div className="max-w-2xl">
           <p className="border-l-2 border-primary pl-3 font-mono text-xs text-primary">
             MINECRAFT PVP CREATOR
@@ -47,7 +47,7 @@ const Hero = () => {
           </a>
         </div>
 
-        <div className="flex justify-center lg:justify-end">
+        <div className="flex justify-center md:justify-end">
           <div className="aspect-square w-full max-w-[390px] border border-primary/40 bg-secondary p-1">
             <img
               src={profileImage.url}
