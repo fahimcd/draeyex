@@ -373,10 +373,18 @@ const PacksTab = ({ password }: { password: string }) => {
   const [savingPack, setSavingPack] = useState(false);
 
   const load = async () => {
-    const { data } = await supabase.from("texture_packs").select("*").order("created_at", { ascending: false });
-    setPacks((data as Pack[]) || []);
+    const { data, error } = await supabase.functions.invoke("admin-api?action=pack-list", {
+      method: "POST",
+      headers: { "x-admin-password": password },
+    });
+    if (error || data?.error) {
+      toast({ title: "Could not load texture packs", description: data?.error || error?.message, variant: "destructive" });
+      setPacks([]);
+      return;
+    }
+    setPacks((data?.packs as Pack[]) || []);
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => { void load(); }, [password]);
 
   const savePack = async (e: React.FormEvent) => {
     e.preventDefault();

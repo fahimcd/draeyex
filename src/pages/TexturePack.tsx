@@ -13,8 +13,7 @@ interface Pack {
   mc_version: string | null;
   resolution: string | null;
   image_url: string | null;
-  file_url: string;
-  downloads: number;
+  file_url: string | null;
 }
 
 const TexturePack = () => {
@@ -26,7 +25,7 @@ const TexturePack = () => {
     document.title = "Texture Packs // DRAEYEX";
     let active = true;
     supabase
-      .from("texture_packs")
+      .from("public_texture_packs")
       .select("*")
       .order("created_at", { ascending: false })
       .then(({ data, error }) => {
@@ -64,8 +63,12 @@ const TexturePack = () => {
         ) : (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             {packs.map((pack) => {
-              const hasDownloadLink = isExternalPackUrl(pack.file_url);
-              const previewUrl = pack.image_url && isExternalPackUrl(pack.image_url) ? pack.image_url : null;
+              const downloadUrl = typeof pack.file_url === "string" && isExternalPackUrl(pack.file_url)
+                ? pack.file_url
+                : null;
+              const previewUrl = typeof pack.image_url === "string" && isExternalPackUrl(pack.image_url)
+                ? pack.image_url
+                : null;
 
               return (
                 <article key={pack.id} className="overflow-hidden border border-border bg-card">
@@ -88,9 +91,9 @@ const TexturePack = () => {
                         <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{pack.description}</p>
                       )}
                       <div className="mt-auto pt-5">
-                        {hasDownloadLink ? (
+                        {downloadUrl ? (
                           <Button asChild size="sm" className="rounded-sm font-display">
-                            <a href={pack.file_url} target="_blank" rel="noopener noreferrer">
+                            <a href={downloadUrl} target="_blank" rel="noopener noreferrer">
                               <Download />
                               DOWNLOAD PACK
                               <ExternalLink />

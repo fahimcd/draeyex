@@ -1,6 +1,6 @@
 import { MessageCircle, Package, Youtube } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import profileImage from "@/assets/draeyex-profile.jpg.asset.json";
+import profileImage from "@/assets/draeyex-profile.jpg";
 import { SOCIALS } from "@/lib/social";
 
 const Navbar = () => {
@@ -9,7 +9,7 @@ const Navbar = () => {
       <nav className="container flex h-[76px] items-center justify-between gap-3">
         <a href="/" className="flex shrink-0 items-center gap-2.5" aria-label="DRAEYEX home">
           <img
-            src={profileImage.url}
+            src={profileImage}
             alt=""
             className="h-10 w-10 border border-primary/40 object-cover"
           />

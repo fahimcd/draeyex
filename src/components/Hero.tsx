@@ -1,6 +1,6 @@
 import { ArrowUpRight, MessageCircle, Package, Youtube } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import profileImage from "@/assets/draeyex-profile.jpg.asset.json";
+import profileImage from "@/assets/draeyex-profile.jpg";
 import { SOCIALS } from "@/lib/social";
 
 const Hero = () => {
@@ -50,7 +50,7 @@ const Hero = () => {
         <div className="flex justify-center md:justify-end">
           <div className="aspect-square w-full max-w-[390px] border border-primary/40 bg-secondary p-1">
             <img
-              src={profileImage.url}
+              src={profileImage}
               alt="DRAEYEX Minecraft profile"
               className="h-full w-full object-cover"
               fetchPriority="high"

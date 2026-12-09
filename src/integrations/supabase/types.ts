@@ -177,7 +177,43 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      public_texture_packs: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          file_url: string | null
+          id: string | null
+          image_url: string | null
+          is_selected: boolean | null
+          mc_version: string | null
+          resolution: string | null
+          title: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          file_url?: never
+          id?: string | null
+          image_url?: never
+          is_selected?: boolean | null
+          mc_version?: string | null
+          resolution?: string | null
+          title?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          file_url?: never
+          id?: string | null
+          image_url?: never
+          is_selected?: boolean | null
+          mc_version?: string | null
+          resolution?: string | null
+          title?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       has_role: {

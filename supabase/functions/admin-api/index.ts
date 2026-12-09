@@ -37,6 +37,16 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
 
+    if (action === "pack-list") {
+      if (!requirePwd()) return json({ error: "Unauthorized" }, 401);
+      const { data, error } = await supabase
+        .from("texture_packs")
+        .select("id, title, description, mc_version, resolution, downloads, file_url, image_url, created_at, is_selected")
+        .order("created_at", { ascending: false });
+      if (error) return json({ error: "Could not load texture packs" }, 500);
+      return json({ packs: data ?? [] });
+    }
+
     // ===== EXTERNALLY HOSTED TEXTURE PACK LINKS =====
     const isExternalPackUrl = (value: unknown): value is string => {
       if (typeof value !== "string" || value.length > 2048) return false;

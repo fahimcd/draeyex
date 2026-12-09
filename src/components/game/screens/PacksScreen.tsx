@@ -11,7 +11,7 @@ interface Pack {
   mc_version: string | null;
   resolution: string | null;
   image_url: string | null;
-  file_url: string;
+  file_url: string | null;
   is_selected: boolean;
 }
 
@@ -31,7 +31,7 @@ const PacksScreen = ({ back }: { back: () => void }) => {
 
   useEffect(() => {
     supabase
-      .from("texture_packs")
+      .from("public_texture_packs")
       .select("*")
       .order("created_at", { ascending: false })
       .then(({ data }) => setPacks((data as Pack[]) || []));
@@ -40,37 +40,42 @@ const PacksScreen = ({ back }: { back: () => void }) => {
   const selected = packs.filter((p) => p.is_selected);
   const available = [DEFAULT_PACK, ...packs.filter((p) => !p.is_selected)];
 
-  const Card = ({ p, side }: { p: Pack; side: "left" | "right" }) => (
-    <div className="mc-panel p-2 flex gap-2 items-center group">
-      <div className="w-14 h-14 bg-black/40 border-2 border-black flex-shrink-0 flex items-center justify-center overflow-hidden">
-        {p.image_url ? (
-          <img src={p.image_url} alt="" className="w-full h-full object-cover" />
-        ) : (
-          <Package className="w-6 h-6 text-white/40" />
+  const Card = ({ p, side }: { p: Pack; side: "left" | "right" }) => {
+    const previewUrl = typeof p.image_url === "string" && isExternalPackUrl(p.image_url) ? p.image_url : null;
+    const downloadUrl = typeof p.file_url === "string" && isExternalPackUrl(p.file_url) ? p.file_url : null;
+
+    return (
+      <div className="mc-panel p-2 flex gap-2 items-center group">
+        <div className="w-14 h-14 bg-black/40 border-2 border-black flex-shrink-0 flex items-center justify-center overflow-hidden">
+          {previewUrl ? (
+            <img src={previewUrl} alt="" className="w-full h-full object-cover" />
+          ) : (
+            <Package className="w-6 h-6 text-white/40" />
+          )}
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="font-pixel text-white text-[10px] truncate">{p.title}</div>
+          <div className="font-pixel-body text-white/70 text-base truncate">
+            {p.resolution || "—"} · {p.mc_version || "any"}
+          </div>
+          <div className="font-pixel-body text-white/50 text-sm truncate">
+            {p.description || "Texture pack"}
+          </div>
+        </div>
+        {downloadUrl && (
+          <a
+            href={downloadUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="mc-btn"
+            style={{ width: "auto", padding: "6px 8px", minHeight: 0 }}
+          >
+            {side === "right" ? <ChevronLeft className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+          </a>
         )}
       </div>
-      <div className="flex-1 min-w-0">
-        <div className="font-pixel text-white text-[10px] truncate">{p.title}</div>
-        <div className="font-pixel-body text-white/70 text-base truncate">
-          {p.resolution || "—"} · {p.mc_version || "any"}
-        </div>
-        <div className="font-pixel-body text-white/50 text-sm truncate">
-          {p.description || "Texture pack"}
-        </div>
-      </div>
-      {isExternalPackUrl(p.file_url) && (
-        <a
-          href={p.file_url}
-          target="_blank"
-          rel="noreferrer"
-          className="mc-btn"
-          style={{ width: "auto", padding: "6px 8px", minHeight: 0 }}
-        >
-          {side === "right" ? <ChevronLeft className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
-        </a>
-      )}
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="w-full max-w-5xl mx-auto">
